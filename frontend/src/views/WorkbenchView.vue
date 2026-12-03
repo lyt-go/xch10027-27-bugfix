@@ -115,6 +115,15 @@
             >
               {{ action }}
             </button>
+            <button
+              v-if="meta.key === 'assessment_report'"
+              class="link"
+              type="button"
+              :data-testid="`materials-${row.id}`"
+              @click="openMaterials(row)"
+            >
+              材料核对
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -140,8 +149,64 @@
       </form>
     </div>
 
+    <div v-if="meta.key === 'assessment_report' && materialPanel" class="modal-backdrop" data-testid="materials-modal">
+      <section class="modal materials-modal">
+        <h3>来源入稿反馈 · 报告{{ materialPanel.report_id }}</h3>
+        <p v-if="materialLoading" class="material-status-line">材料反馈加载中…</p>
+        <template v-else>
+        <p class="material-status-line">
+          当前状态：<strong>{{ materialPanel.report_status }}</strong>
+          ｜本次审定引用：<strong>{{ materialPanel.cited_material_id }}</strong>
+          （{{ materialPanel.cited_grade }}）
+        </p>
+        <p class="material-cited-text">
+          引用结论：{{ materialPanel.cited_conclusion }}
+        </p>
+        <h4 class="material-sub-title">入稿材料清单（结论与环境等级始终取自同一套材料）</h4>
+        <table class="data-table material-table">
+          <thead>
+            <tr>
+              <th>材料编号</th><th>材料类型</th><th>状态</th><th>主要结论</th>
+              <th>环境等级</th><th>来源记录</th><th>入稿/生效时点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="material in materialPanel.materials" :key="material.材料编号"
+                :data-testid="`material-row-${material.材料编号}`"
+                :class="{ cited: material.材料编号 === materialPanel.cited_material_id }">
+              <td>{{ material.材料编号 }}</td>
+              <td>{{ material.材料类型 }}</td>
+              <td>{{ material.材料状态 }}</td>
+              <td>{{ material.主要结论 }}</td>
+              <td>{{ material.环境等级 }}</td>
+              <td>{{ material.来源模块 }}#{{ material.来源记录 }}</td>
+              <td>
+                入稿 {{ material.入稿时间 || '—' }}<br />
+                生效 {{ material.生效时间 || '—' }}
+                <template v-if="material.最近重试时间"><br />重试 {{ material.最近重试时间 }}</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-if="materialPanel.alternatives?.length" class="material-handoff">
+          <strong>下一轮交接：</strong>
+          <span v-for="item in materialPanel.alternatives" :key="item.材料编号">
+            {{ item.材料类型 }}材料{{ item.材料编号 }}（来源#{{ item.来源记录 }}）{{ item.交接说明 }}；
+          </span>
+        </div>
+        <p v-else class="material-handoff empty">暂无待交接材料。</p>
+        </template>
+        <div class="page-actions">
+          <button class="btn primary" type="button" data-testid="close-materials" @click="closeMaterials">
+            关闭并返回审定
+          </button>
+        </div>
+      </section>
+    </div>
+
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
+      <span v-if="successMessage" class="success-text" data-testid="action-success">{{ successMessage }}</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
     </footer>
   </section>
@@ -157,6 +222,7 @@ const {
   rows,
   total,
   errorMessage,
+  successMessage,
   filters,
   filterFields,
   showCreate,
@@ -168,12 +234,17 @@ const {
   stats,
   stationChains,
   statusSummary,
+  materialPanel,
+  materialLoading,
   extractCrossLinks,
   resetFilters,
   exportRows,
   openCreate,
   submitCreate,
   runAction,
+  openMaterials,
+  closeMaterials,
+  reload,
 } = useWorkbench(props.moduleKey)
 </script>
 
@@ -315,5 +386,49 @@ const {
 .cross-links-cell .cross-link-tag {
   display: block;
   margin: 1px 0;
+}
+.success-text {
+  color: #1e7d32;
+  max-width: 70%;
+  white-space: pre-line;
+  text-align: right;
+}
+.materials-modal {
+  width: min(860px, 100%);
+}
+.material-status-line {
+  font-size: 13px;
+  color: #444;
+  margin: 8px 0;
+}
+.material-cited-text {
+  font-size: 13px;
+  background: #eef7ff;
+  border-left: 3px solid #3498db;
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+.material-sub-title {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  color: #1a5276;
+}
+.material-table {
+  font-size: 12px;
+}
+.material-table tr.cited {
+  background: #e8f8f0;
+}
+.material-handoff {
+  margin-top: 12px;
+  font-size: 12px;
+  background: #fef5e7;
+  border: 1px solid #f39c12;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.material-handoff.empty {
+  background: #f5f5f5;
+  border-color: #ccc;
 }
 </style>

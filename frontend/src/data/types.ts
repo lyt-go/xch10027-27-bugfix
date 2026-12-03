@@ -152,3 +152,44 @@ export type DependencyMap = {
     role: string
   }>
 }
+
+/** 工作台模块配置（src/data/modules.ts） */
+export type ModuleMeta = {
+  key: string
+  name: string
+  entity: string
+  desc: string
+  fields: string[]
+  statuses: string[]
+  actions: string[]
+  hold: null | Record<string, string>
+  actionTargets: Record<string, string>
+  metrics: string[]
+}
+
+/** 通用资源行：业务字段随模块不同，公共字段为 id/status 及跨模块链接 */
+export type EntryRow = {
+  id: number | string
+  status: string
+  pending?: boolean
+  abnormal?: boolean
+  [field: string]: any
+}
+
+export type PageResult = {
+  items: EntryRow[]
+  total: number
+  page: number
+  size: number
+}
+
+export type ActionResult = {
+  ok: boolean
+  message: string
+  entry: EntryRow | null
+}
+
+export type OverviewResult = {
+  cards: { label: string; value: number }[]
+  modules: { name: string; created: number; pending: number; abnormal: number }[]
+}

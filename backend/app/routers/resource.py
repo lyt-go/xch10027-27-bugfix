@@ -82,6 +82,16 @@ def get_entry(module: str, entry_id: int) -> dict[str, Any]:
     return entry
 
 
+@router.get("/assessment_report/{entry_id}/materials", response_model=dict)
+def report_material_feedback(entry_id: int) -> dict[str, Any]:
+    """评价报告详情页：来源入稿反馈，列明本次审定可引用材料与下一轮交接材料。"""
+    service = require_service("assessment_report")
+    feedback = service.material_feedback(entry_id)
+    if feedback is None:
+        raise HTTPException(status_code=404, detail=f"{service.ENTITY} {entry_id} 不存在或已归档")
+    return feedback
+
+
 @router.post("/{module}", response_model=ActionResult)
 def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     service = require_service(module)

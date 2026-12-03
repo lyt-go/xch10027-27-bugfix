@@ -8,6 +8,7 @@ import {
   runAction as applyAction,
   loadStationMap,
   loadRedTidePanel,
+  loadReportMaterials,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
 
@@ -16,11 +17,16 @@ export function useWorkbench(moduleKey: string) {
   const rows = ref<EntryRow[]>([])
   const total = ref(0)
   const errorMessage = ref('')
+  const successMessage = ref('')
   const filters = ref<Record<string, string>>({})
   const filterFields = meta.fields.slice(0, 3)
   const showCreate = ref(false)
   const creating = ref(false)
   const createValues = ref<Record<string, string>>({})
+
+  // 评价报告：来源入稿反馈（材料核对）
+  const materialPanel = ref<any>(null)
+  const materialLoading = ref(false)
 
   // 跨模块面板数据
   const stationMapData = ref<any>(null)
@@ -70,6 +76,7 @@ export function useWorkbench(moduleKey: string) {
 
   function resetFilters() {
     filters.value = {}
+    successMessage.value = ''
     void reload()
   }
 
@@ -91,10 +98,12 @@ export function useWorkbench(moduleKey: string) {
   async function submitCreate() {
     creating.value = true
     errorMessage.value = ''
+    successMessage.value = ''
     try {
       const result = await createEntry(meta.key, createValues.value)
       if (!result.ok) throw new Error(result.message)
       showCreate.value = false
+      successMessage.value = result.message
       await reload()
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : '登记失败'
@@ -105,13 +114,33 @@ export function useWorkbench(moduleKey: string) {
 
   async function runAction(action: string, row: EntryRow) {
     errorMessage.value = ''
+    successMessage.value = ''
     try {
       const result = await applyAction(meta.key, Number(row.id), action)
       if (!result.ok) throw new Error(result.message)
+      // 动作接口的来源入稿反馈/审定交接说明直接展示给编制人核对。
+      successMessage.value = result.message
       await reload()
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : '操作失败'
     }
+  }
+
+  async function openMaterials(row: EntryRow) {
+    if (meta.key !== 'assessment_report') return
+    materialLoading.value = true
+    errorMessage.value = ''
+    try {
+      materialPanel.value = await loadReportMaterials(Number(row.id))
+    } catch (error) {
+      errorMessage.value = error instanceof Error ? error.message : '来源入稿反馈读取失败'
+    } finally {
+      materialLoading.value = false
+    }
+  }
+
+  function closeMaterials() {
+    materialPanel.value = null
   }
 
   async function loadPanelData() {
@@ -153,6 +182,7 @@ export function useWorkbench(moduleKey: string) {
     rows,
     total,
     errorMessage,
+    successMessage,
     filters,
     filterFields,
     showCreate,
@@ -164,12 +194,16 @@ export function useWorkbench(moduleKey: string) {
     stats,
     stationChains,
     statusSummary,
+    materialPanel,
+    materialLoading,
     extractCrossLinks,
     resetFilters,
     exportRows,
     openCreate,
     submitCreate,
     runAction,
+    openMaterials,
+    closeMaterials,
     reload,
   }
 }

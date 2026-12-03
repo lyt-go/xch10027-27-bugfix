@@ -104,6 +104,13 @@ export async function loadEquipmentStatus(): Promise<any> {
   return await response.json()
 }
 
+/** 评价报告详情：来源入稿反馈（本次审定可引用材料与下一轮交接材料） */
+export async function loadReportMaterials(reportId: number): Promise<any> {
+  const response = await request(`/api/assessment_report/${reportId}/materials`)
+  if (!response.ok) throw new Error('来源入稿反馈读取失败')
+  return await response.json()
+}
+
 /** 栖息地总览 */
 export async function loadHabitatOverview(): Promise<any> {
   const response = await request('/api/analysis/habitat-overview')
